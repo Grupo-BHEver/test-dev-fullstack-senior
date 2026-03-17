@@ -27,8 +27,9 @@ Um sistema completo de encurtamento de URLs com rastreamento de cliques e dashbo
 - `GET /r/:slug` — redireciona para a URL original e **enfileira o clique via BullMQ** (não salva diretamente no banco)
 
 **Worker de cliques**
-- Um worker BullMQ consome a fila de cliques e persiste cada evento no MongoDB
-- O click deve ser salvo com: `linkId`, `timestamp`, e qualquer metadata relevante (ex: IP, user-agent)
+- O worker BullMQ deve rodar como um **processo separado** do servidor HTTP (arquivo próprio, inicializado independentemente)
+- Consome a fila de cliques e persiste cada evento no MongoDB
+- O clique deve ser salvo com: `linkId`, `timestamp`, e qualquer metadata relevante (ex: IP, user-agent)
 
 **Métricas**
 - `GET /links/:id/metrics` — retorna total de cliques e cliques agrupados por dia
@@ -90,13 +91,26 @@ Você **deve** usar exatamente estas tecnologias. Não substitua nenhuma delas.
 
 ---
 
+## Variáveis de ambiente
+
+O backend deve ler as configurações via variáveis de ambiente. Esperamos no mínimo:
+
+```env
+MONGO_URI=mongodb://localhost:27017/shortlinks
+REDIS_URL=redis://localhost:6379
+JWT_SECRET=sua_chave_secreta
+PORT=3000
+```
+
+---
+
 ## Como rodar
 
 Inclua no seu README instruções claras para:
 
 1. Subir MongoDB e Redis (pode usar Docker)
 2. Instalar dependências e configurar variáveis de ambiente
-3. Rodar o backend e o frontend
+3. Rodar o servidor HTTP e o worker em processos separados
 4. Criar um usuário inicial para testar o login
 
 ---
@@ -106,11 +120,18 @@ Inclua no seu README instruções claras para:
 | Critério | O que observamos |
 |---|---|
 | **Uso correto da stack** | Todas as tecnologias listadas sendo usadas de forma adequada |
-| **BullMQ de verdade** | Cliques passam pela fila — não são salvos direto no banco no momento do redirect |
+| **BullMQ de verdade** | Cliques passam pela fila — worker rodando em processo separado do HTTP server |
 | **Tipagem TypeScript** | Sem `any` desnecessário, tipos bem definidos para models e endpoints |
+| **Tratamento de erros** | Respostas adequadas para slug inválido, JWT expirado, rotas inexistentes |
 | **Organização do código** | Separação clara de responsabilidades (routes, models, workers) |
 | **Frontend funcional** | shadcn/ui sendo usado, interface usável, React Router configurado |
 | **README claro** | Conseguimos rodar o projeto seguindo suas instruções |
+
+### Bônus (opcional)
+
+Não é obrigatório, mas conta pontos:
+
+- Testes automatizados (unitários ou de integração) em qualquer parte do sistema
 
 ---
 
